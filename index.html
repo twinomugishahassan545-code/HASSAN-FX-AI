@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HASSAN FX AI</title>
+<style>
+:root{--bg:#090b10;--panel:#121722;--line:#252d3b;--gold:#e6b84a;--muted:#9aa6b8;--green:#36c98f;--red:#ff6675}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f6fa;font:15px system-ui,Arial,sans-serif}
+header{padding:22px 18px;border-bottom:1px solid var(--line);background:#0d1119}
+.brand{font-size:22px;font-weight:850;letter-spacing:1.5px;color:var(--gold)}.sub{color:var(--muted);font-size:12px;margin-top:4px}
+main{max-width:900px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 12px}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+input,select{width:100%;background:#090e17;color:white;border:1px solid var(--line);border-radius:9px;padding:12px;font-size:15px}
+button{border:0;border-radius:10px;padding:14px 18px;font-weight:800;cursor:pointer}
+.primary{background:var(--gold);color:#17130a;width:100%;font-size:15px;margin-top:12px}
+.secondary{background:#202938;color:#fff}.hint{color:var(--muted);font-size:12px;line-height:1.5}
+.pill{display:inline-block;border:1px solid var(--line);padding:5px 9px;border-radius:30px;color:var(--muted);font-size:11px}
+.result{min-height:130px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.signal{font-size:30px;font-weight:900;letter-spacing:1px}.wait{color:var(--gold)}.buy{color:var(--green)}.sell{color:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.metric{background:#0a1019;border-radius:9px;padding:10px;text-align:center}
+.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;margin-top:4px;font-size:15px}
+.notice{border-left:3px solid var(--gold);padding:10px 12px;background:#1b1a15;color:#d8cfb6;font-size:12px;line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body>
+<header><div class="brand">HASSAN FX AI</div><div class="sub">XAUUSD • Smart Money Concepts • M5 + M15</div></header>
+<main>
+<div class="notice">Starter version: this page does not yet receive live FBS/MT5 candles. Enter your chart observations below to test the signal workflow. Live automated analysis requires a connected market-data feed.</div>
+<div class="grid" style="margin-top:14px">
+<section class="card">
+<h2>Market inputs</h2>
+<label>Current XAUUSD price</label><input id="price" type="number" step="0.01" placeholder="e.g. 2650.50">
+<label>M15 market structure</label><select id="trend"><option value="neutral">Not clear / ranging</option><option value="bullish">Bullish</option><option value="bearish">Bearish</option></select>
+<label>M5 confirmation</label><select id="confirm"><option value="none">No confirmation</option><option value="bullish">Bullish BOS / CHOCH</option><option value="bearish">Bearish BOS / CHOCH</option></select>
+<label>Liquidity sweep</label><select id="sweep"><option value="none">None / unclear</option><option value="low">Sell-side liquidity swept (possible BUY)</option><option value="high">Buy-side liquidity swept (possible SELL)</option></select>
+<label>Price at valid order block / FVG?</label><select id="zone"><option value="no">No / not confirmed</option><option value="yes">Yes</option></select>
+<label>Entry price (optional)</label><input id="entry" type="number" step="0.01" placeholder="Leave blank to use current price">
+<label>Stop loss (required for a trade)</label><input id="sl" type="number" step="0.01" placeholder="Enter invalidation level">
+<label>Take profit</label><input id="tp" type="number" step="0.01" placeholder="Enter target level">
+<button class="primary" onclick="analyse()">ANALYSE MARKET</button>
+<p class="hint">This is a checklist-based screening tool, not a predictive AI model. It will return WAIT when confirmations conflict or risk levels are missing.</p>
+</section>
+<section class="card">
+<h2>Signal result <span class="pill">MANUAL INPUT MODE</span></h2>
+<div class="result" id="result"><div class="signal wait">WAIT</div><div class="hint">Enter your M5/M15 observations and press Analyse Market.</div></div>
+<div class="metrics">
+<div class="metric"><small>Entry</small><strong id="outEntry">—</strong></div>
+<div class="metric"><small>Stop loss</small><strong id="outSL">—</strong></div>
+<div class="metric"><small>Take profit</small><strong id="outTP">—</strong></div>
+<div class="metric"><small>Risk / reward</small><strong id="outRR">—</strong></div>
+<div class="metric"><small>Market</small><strong>XAUUSD</strong></div>
+<div class="metric"><small>Timeframes</small><strong>M5 / M15</strong></div>
+</div>
+</section></div>
+<section class="card"><h2>Signal history</h2><div id="history" class="hint">No signals recorded in this session.</div><button class="secondary" onclick="clearHistory()">Clear history</button></section>
+<section class="card"><h2>Connection status</h2><p class="hint">Market data: <b style="color:var(--gold)">Not connected</b><br>MT5/FBS: <b style="color:var(--gold)">No direct Android-to-website bridge</b><br>Backend: <b style="color:var(--gold)">Not configured</b></p><p class="hint">Do not paste your MT5 password, investor password, broker credentials, or API secret into this page.</p></section>
+</main><footer>HASSAN FX AI • Educational signal assistant • Trading involves risk.</footer>
+<script>
+const $=id=>document.getElementById(id);
+function analyse(){
+ const price=Number($('price').value), entry=Number($('entry').value)||price, sl=Number($('sl').value), tp=Number($('tp').value);
+ const trend=$('trend').value, confirm=$('confirm').value, sweep=$('sweep').value, zone=$('zone').value;
+ let side='WAIT', reasons=[];
+ if(!price||price<=0){reasons.push('Enter a valid current XAUUSD price.');}
+ else if(trend==='bullish'&&confirm==='bullish'&&sweep==='low'&&zone==='yes'){side='BUY';reasons.push('M15 bullish structure, M5 bullish confirmation, sell-side sweep and a marked OB/FVG align.');}
+ else if(trend==='bearish'&&confirm==='bearish'&&sweep==='high'&&zone==='yes'){side='SELL';reasons.push('M15 bearish structure, M5 bearish confirmation, buy-side sweep and a marked OB/FVG align.');}
+ else {reasons.push('The full confirmation checklist is not aligned. Wait for a clearer setup.');}
+ let valid=false, rr='—';
+ if(side!=='WAIT'){
+   valid=Number.isFinite(sl)&&Number.isFinite(tp)&&sl>0&&tp>0&&entry>0&&((side==='BUY'&&sl<entry&&tp>entry)||(side==='SELL'&&sl>entry&&tp<entry));
+   if(valid){const risk=Math.abs(entry-sl),reward=Math.abs(tp-entry);rr=(reward/risk).toFixed(2)+':1';if(reward/risk<1.5){valid=false;reasons.push('Risk/reward is below 1.5:1; signal downgraded to WAIT.');}}
+   else reasons.push('Add correctly positioned entry, stop loss and take profit levels; otherwise no trade signal.');
+ }
+ if(side!=='WAIT'&&!valid)side='WAIT';
+ const cls=side.toLowerCase();
+ $('result').innerHTML=`<div class="signal ${cls}">${side}</div><div class="hint">${reasons.join(' ')}</div>`;
+ $('outEntry').textContent=side==='WAIT'?'—':entry.toFixed(2);$('outSL').textContent=side==='WAIT'?'—':sl.toFixed(2);$('outTP').textContent=side==='WAIT'?'—':tp.toFixed(2);$('outRR').textContent=side==='WAIT'?'—':rr;
+ const line=`${new Date().toLocaleString()} — ${side} — XAUUSD — Entry ${side==='WAIT'?'—':entry.toFixed(2)} — ${reasons.join(' ')}`;
+ const old=JSON.parse(localStorage.getItem('hfx_history')||'[]');old.unshift(line);localStorage.setItem('hfx_history',JSON.stringify(old.slice(0,10)));renderHistory();
+}
+function renderHistory(){const h=JSON.parse(localStorage.getItem('hfx_history')||'[]');$('history').innerHTML=h.length?h.map(x=>`<p>${x.replaceAll('&','&amp;').replaceAll('<','&lt;')}</p>`).join(''):'No signals recorded in this session.'}
+function clearHistory(){localStorage.removeItem('hfx_history');renderHistory()}renderHistory();
+</script></body></html>
